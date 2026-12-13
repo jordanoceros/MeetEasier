@@ -24,7 +24,6 @@ const configManager = require('./config-manager');
 async function initWiFi() {
   try {
     const config = configManager.getWiFiConfig();
-    console.log('Current WiFi config:', config);
     
     // Generate QR code with current configuration
     if (config.ssid) {

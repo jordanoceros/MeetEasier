@@ -1,0 +1,69 @@
+#!/bin/sh
+set -eu
+export DISPLAY=:0 XAUTHORITY=/tmp/kiosk.Xauthority
+rotation=${DISPLAY_ROTATION:-left}
+case "$rotation" in left|right|normal|inverted) ;; *) echo "Invalid DISPLAY_ROTATION"; exit 1;; esac
+alias=${ROOM_ALIAS:-}
+case "$alias" in
+  '') path=/; echo "ROOM_ALIAS unset, showing flightboard" ;;
+  *[!a-zA-Z0-9_.-]*|.|..) echo "Invalid ROOM_ALIAS"; exit 1 ;;
+  *) path=/single-room/$alias ;;
+esac
+url=http://127.0.0.1:8080$path
+/usr/lib/systemd/systemd-udevd --daemon
+udevadm trigger --action=add
+udevadm settle --timeout=15 || true
+# Pi 5 can enumerate the rendering GPU before the DSI display controller.
+card=''
+for connector in /sys/class/drm/card*-DSI-*/status; do
+  [ -r "$connector" ] && [ "$(cat "$connector")" = connected ] || continue
+  name=$(basename "$(dirname "$connector")")
+  card=/dev/dri/${name%%-*}
+  output=${name#*-}
+  break
+done
+if [ -z "$card" ]; then
+  echo "No connected DSI panel. Check host overlays, ribbon and display power."
+  sleep 15
+  exit 1
+fi
+cat >/etc/X11/xorg.conf <<EOF
+Section "Device"
+ Identifier "Panel"
+ Driver "modesetting"
+ Option "kmsdev" "$card"
+EndSection
+EOF
+touch "$XAUTHORITY"
+chmod 600 "$XAUTHORITY"
+xauth add :0 . "$(mcookie)"
+chown kiosk:kiosk "$XAUTHORITY"
+/usr/lib/xorg/Xorg :0 -auth "$XAUTHORITY" -nolisten tcp -nocursor -noreset -s 0 -dpms -logfile /tmp/Xorg.log &
+xp=$!
+trap 'kill "$xp" 2>/dev/null || true' EXIT
+for i in $(seq 1 30); do
+  if xrandr --query 2>/dev/null | grep -q "^$output connected"; then break; fi
+  sleep 1
+done
+xrandr --output "$output" --mode 720x1280 --rotate "$rotation" --primary || { tail -50 /tmp/Xorg.log; exit 1; }
+xrandr --current
+xinput list --short
+# Touch rotation is applied once, by the firmware overlay.
+ready() {
+  curl -fsSI --max-time 4 http://127.0.0.1:8080/api/health >/dev/null &&
+  curl -fsS --max-time 6 "$url" | grep -q '/assets/.*\.js'
+}
+while ! ready; do kill -0 "$xp"; echo "Waiting for MeetEasier"; sleep 3; done
+echo "Opening $path"
+export HOME=/home/kiosk
+setpriv --reuid=kiosk --regid=kiosk --init-groups dbus-run-session -- chromium \
+  --kiosk --no-first-run --no-default-browser-check --disable-dev-shm-usage \
+  --disable-pinch --disable-session-crashed-bubble --ozone-platform=x11 \
+  --user-data-dir=/home/kiosk/profile "$url" &
+browser=$!
+# Restart the session after a local server outage, including a failed first load.
+while kill -0 "$browser" && kill -0 "$xp"; do
+  sleep 15
+  if ! ready; then sleep 5; ready || exit 1; fi
+done
+exit 1

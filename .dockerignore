@@ -11,3 +11,16 @@ README.md
 .nyc_output
 coverage
 .DS_Store
+.env.*
+!.env.template
+cookies.txt
+data/*
+!data/delete_cache_file_after_server_stop
+static/img/uploads/*
+!static/img/uploads/.gitkeep
+static/img/wifi-qr.png
+**/*.pem
+**/*.key
+**/*.pfx
+**/*.log
+**/coverage

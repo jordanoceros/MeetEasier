@@ -1,5 +1,9 @@
 # MeetEasier
 
+<img src=".balena/meeteasier.png" width="96" alt="MeetEasier calendar and clock">
+
+**Raspberry Pi kiosk** · [Deploy this TMA84-based fork to balenaOS](BALENA.md) · [Deployment workflow](.github/workflows/balena-deploy.yml)
+
 Because why pay money for something you can do yourself?
 
 > **Note:** This project is based on the excellent work by [danxfisher/MeetEasier](https://github.com/danxfisher/MeetEasier). 

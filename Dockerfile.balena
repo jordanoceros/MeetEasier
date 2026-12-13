@@ -1,0 +1,24 @@
+FROM node:24-bookworm-slim AS build
+WORKDIR /opt/meeteasier
+COPY package.json npm-shrinkwrap.json ./
+COPY ui-react/package.json ui-react/npm-shrinkwrap.json ./ui-react/
+RUN npm ci --ignore-scripts --no-audit && npm --prefix ui-react ci --ignore-scripts --no-audit
+COPY scss ./scss
+COPY static ./static
+COPY ui-react ./ui-react
+RUN npm run build-css && npm run build && test -s ui-react/build/index.html && test -s static/css/styles.css
+
+FROM node:24-bookworm-slim
+WORKDIR /opt/meeteasier
+ENV NODE_ENV=production
+COPY package.json npm-shrinkwrap.json ./
+RUN npm ci --omit=dev --ignore-scripts --no-audit && npm cache clean --force
+COPY --from=build /opt/meeteasier/ui-react/build ./ui-react/build
+COPY --from=build /opt/meeteasier/static ./static
+COPY app ./app
+COPY config ./config
+COPY server.js ./
+RUN mkdir -p data static/img/uploads && chown node:node data static/img static/img/uploads
+EXPOSE 8080
+# Initialize ownership even when the supervisor supplies empty root-owned volumes.
+CMD ["sh","-ec","chown node:node data static/img/uploads && exec node -e \"process.setgroups([]); process.setgid('node'); process.setuid('node'); require('./server.js')\""]

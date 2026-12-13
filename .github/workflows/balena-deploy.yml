@@ -1,0 +1,68 @@
+name: MeetEasier balena deployment
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: meeteasier-balena
+  cancel-in-progress: false
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Test backend and kiosk startup
+        run: |
+          npm ci --ignore-scripts --no-audit
+          node --test 'app/__tests__/*.test.js'
+          sh -n kiosk/start.sh
+          docker compose config --quiet
+          docker compose build
+          docker compose up -d --no-deps meeteasier
+          curl -fsSI --retry 20 --retry-delay 2 --retry-connrefused http://localhost:8080/api/health
+          for path in / /single-room/conference-room /single-room/small-conference-room; do
+            curl -fsS "http://localhost:8080$path" | grep -q '/assets/.*\.js'
+          done
+          curl -fsS http://localhost:8080/css/styles.css -o /dev/null
+      - name: Show startup logs on failure
+        if: failure()
+        run: docker compose logs meeteasier
+  deploy:
+    needs: validate
+    if: github.ref == 'refs/heads/master' && github.repository == 'jordanoceros/MeetEasier'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - board: pi3
+            fleet: ${{ vars.MEETEASIER_FLEET_PI3 }}
+          - board: pi5
+            fleet: ${{ vars.MEETEASIER_FLEET_PI5 }}
+    name: balena / ${{ matrix.board }}
+    steps:
+      - if: matrix.fleet == ''
+        run: echo "Fleet not configured. See BALENA.md." >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/checkout@v4
+        if: matrix.fleet != ''
+      - uses: actions/setup-node@v4
+        if: matrix.fleet != ''
+        with:
+          node-version: 24
+      - if: matrix.fleet != ''
+        run: npm install -g balena-cli@26.3.0
+      - name: Push clean checkout to balenaCloud
+        if: matrix.fleet != ''
+        env:
+          BALENA_TOKEN: ${{ secrets.BALENA_TOKEN }}
+          FLEET: ${{ matrix.fleet }}
+        run: |
+          test -n "$BALENA_TOKEN" || { echo "::error::Missing BALENA_TOKEN"; exit 1; }
+          [[ "$FLEET" =~ ^[a-z0-9_-]+/meeteasier[a-z0-9_-]*$ ]] || { echo "::error::Expected organization/meeteasier fleet slug"; exit 1; }
+          balena login --token "$BALENA_TOKEN"
+          balena push "$FLEET"

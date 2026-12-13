@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <title>MeetEasier</title>
+  <defs>
+    <linearGradient id="sky" x2=".9" y2="1"><stop stop-color="#174468"/><stop offset="1" stop-color="#071b35"/></linearGradient>
+    <linearGradient id="mint" x2="1" y2="1"><stop stop-color="#75f4c3"/><stop offset="1" stop-color="#00c4ba"/></linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="116" fill="url(#sky)"/>
+  <rect x="80" y="110" width="319" height="290" rx="52" fill="#f7fcff"/>
+  <path d="M80 192v-30a52 52 0 0 1 52-52h215a52 52 0 0 1 52 52v30Z" fill="url(#mint)"/>
+  <path d="M159 86v53m159-53v53" stroke="#fff" stroke-width="30" stroke-linecap="round"/>
+  <path d="M131 249h62m-62 55h34" stroke="#164361" stroke-width="24" stroke-linecap="round"/>
+  <circle cx="334" cy="330" r="119" fill="#0b2844"/>
+  <circle cx="334" cy="330" r="98" fill="url(#mint)"/>
+  <path d="M282 329l37 37 68-77" stroke="#0b2844" stroke-width="26" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

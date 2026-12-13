@@ -1,0 +1,32 @@
+version: '2.1'
+services:
+  meeteasier:
+    build:
+      context: .
+      dockerfile: Dockerfile.balena
+    restart: always
+    ports:
+      - "8080:8080"
+    volumes:
+      - settings:/opt/meeteasier/data
+      - uploads:/opt/meeteasier/static/img/uploads
+    environment:
+      PORT: '8080'
+      TZ: America/New_York
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/api/health',{method:'HEAD'}).then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 8s
+      retries: 4
+  kiosk:
+    build: ./kiosk
+    privileged: true
+    network_mode: host
+    restart: always
+    depends_on:
+      - meeteasier
+    environment:
+      TZ: America/New_York
+volumes:
+  settings:
+  uploads:

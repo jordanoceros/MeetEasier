@@ -1,0 +1,24 @@
+name: MeetEasier
+type: sw.application
+version: 1.11.8
+description: Microsoft 365 room availability and booking kiosk for Raspberry Pi Touch Display 2.
+assets:
+  repository:
+    type: blob.asset
+    data:
+      url: https://github.com/jordanoceros/MeetEasier
+  logo:
+    type: blob.asset
+    data:
+      url: https://raw.githubusercontent.com/jordanoceros/MeetEasier/master/.balena/meeteasier.png
+data:
+  defaultDeviceType: raspberrypi3-64
+  supportedDeviceTypes:
+    - raspberrypi3-64
+    - raspberrypi5
+  applicationConfigVariables:
+    - BALENA_HOST_CONFIG_display_auto_detect: '0'
+    - BALENA_HOST_CONFIG_dtoverlay: '"vc4-kms-v3d","vc4-kms-dsi-ili9881-7inch,swapxy,invy"'
+  applicationEnvironmentVariables:
+    - TZ: America/New_York
+    - DISPLAY_ROTATION: left

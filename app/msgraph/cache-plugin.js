@@ -48,10 +48,9 @@ module.exports = function(cacheLocation) {
         });
       } else {
         // Cache file does not exist yet: create with current cache content
-        fs.writeFile(cacheLocation, cacheContext.tokenCache.serialize(), (err) => {
-          if (err) {
-            reject();
-          }
+        fs.writeFile(cacheLocation, cacheContext.tokenCache.serialize(), { mode: 0o600, flag: 'wx' }, (err) => {
+          if (err && err.code !== 'EEXIST') return reject(err);
+          resolve();
         });
       }
     });
