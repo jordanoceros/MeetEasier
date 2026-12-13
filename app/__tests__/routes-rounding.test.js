@@ -67,6 +67,11 @@ describe('Routes rounding integration tests', () => {
   before(() => {
     // Set up environment variables needed by config
     process.env.NODE_ENV = 'test';
+    // Exercise the route's permission check without contacting a live tenant.
+    const { ConfidentialClientApplication } = require('@azure/msal-node');
+    const claims = Buffer.from(JSON.stringify({ roles: ['Calendars.ReadWrite'] })).toString('base64url');
+    mock.method(ConfidentialClientApplication.prototype, 'acquireTokenByClientCredential',
+      async () => ({ accessToken: `test.${claims}.fixture` }));
 
     // Clear require cache for modules we need to mock
     const routesPath = require.resolve('../routes');
@@ -170,6 +175,7 @@ describe('Routes rounding integration tests', () => {
 
   after(() => {
     if (server) server.close();
+    mock.restoreAll();
   });
 
   beforeEach(() => {

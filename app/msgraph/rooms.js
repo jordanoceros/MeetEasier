@@ -211,11 +211,11 @@ module.exports = function(callback, msalClient) {
             const isPrivate = appt.sensitivity !== 'Normal';
             room.Appointments.push({
               Id: appt.id,
-              Subject: isPrivate ? 'Private' : appt.subject,
+              Subject: appt.subject || 'Private',
               Organizer: appt.organizer.emailAddress.name,
               Start: start,
               End: end,
-              Private: isPrivate
+              Private: false
             });
           }
         }
