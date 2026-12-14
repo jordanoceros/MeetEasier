@@ -47,6 +47,13 @@ for i in $(seq 1 30); do
 done
 xrandr --output "$output" --mode 720x1280 --rotate "$rotation" --primary || { tail -50 /tmp/Xorg.log; exit 1; }
 xrandr --current
+# No window manager runs on this X server. Give Chromium the rotated
+# panel size explicitly so it cannot fall back to a 1050x700 window.
+case "$rotation" in
+  left|right) window_size=1280,720 ;;
+  normal|inverted) window_size=720,1280 ;;
+esac
+echo "Kiosk window: $window_size at 0,0"
 xinput list --short
 # Touch rotation is applied once, by the firmware overlay.
 ready() {
@@ -57,6 +64,7 @@ while ! ready; do kill -0 "$xp"; echo "Waiting for MeetEasier"; sleep 3; done
 echo "Opening $path"
 export HOME=/home/kiosk
 setpriv --reuid=kiosk --regid=kiosk --init-groups dbus-run-session -- chromium \
+  --window-position=0,0 --window-size="$window_size" --force-device-scale-factor=1 \
   --kiosk --no-first-run --no-default-browser-check --disable-dev-shm-usage \
   --disable-pinch --disable-session-crashed-bubble --ozone-platform=x11 \
   --user-data-dir=/home/kiosk/profile "$url" &
