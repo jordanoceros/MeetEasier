@@ -422,3 +422,44 @@
   .form-group { margin-bottom: 12px; }
   .booking-modal-actions { margin-top: 16px; padding-top: 12px; }
 }
+
+// Single-room touch displays have no mouse hover. Show every selection immediately.
+// Also cover X11 kiosks that advertise a mouse as their primary input.
+@media (any-pointer: coarse), (hover: none), (max-width: 1280px) and (max-height: 720px), (prefers-reduced-motion: reduce) {
+  .single-room-layout ~ .booking-modal-overlay,
+  .single-room-layout ~ .booking-modal-overlay .booking-modal {
+    animation: none;
+  }
+
+  .single-room-layout .sidebar-booking .sidebar-book-btn,
+  .single-room-layout ~ .booking-modal-overlay .booking-modal button {
+    touch-action: manipulation;
+    transition: none;
+    &:hover:not(:disabled), &:active:not(:disabled) {
+      transform: none;
+      transition: none;
+    }
+    &:active:not(:disabled) {
+      outline: 3px solid currentColor;
+      outline-offset: -5px;
+    }
+  }
+
+  .single-room-layout ~ .booking-modal-overlay .duration-slider {
+    touch-action: pan-y;
+  }
+
+  // Keep the original pulse, but limit how often it changes on a Pi.
+  .single-room-layout .room-status::before {
+    animation-timing-function: steps(8, end);
+  }
+  .single-room-layout:has(~ .booking-modal-overlay) .room-status::before {
+    animation-play-state: paused;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .single-room-layout .room-status::before {
+    animation: none;
+  }
+}
