@@ -544,3 +544,18 @@
 // Responsive ------------------------------------------------------------------
 // Large tablets and small desktops (1024px and below)
 // BUT keep sidebar on side for landscape orientations with limited height
+
+
+// Give both meeting cards room on a landscape Touch Display 2 at 150% page zoom.
+@media (min-width: 800px) and (max-width: 900px) and (max-height: 500px) {
+  .single-room-layout .modern-room-status .status-content:has(.meeting-card--next) {
+    padding-block: 1rem;
+    .status-header, .room-name { margin-bottom: .5rem; }
+    .meeting-time { margin-bottom: 0; }
+    .meeting-subject, .meeting-organizer {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  }
+}

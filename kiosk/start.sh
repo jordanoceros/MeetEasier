@@ -63,6 +63,17 @@ ready() {
 while ! ready; do kill -0 "$xp"; echo "Waiting for MeetEasier"; sleep 3; done
 echo "Opening $path"
 export HOME=/home/kiosk
+# Restore the DietPi site's 150% page zoom (log(1.5)/log(1.2)).
+# The browser window stays at native pixel size. Seed only a fresh room
+# profile, using the loopback address that this kiosk actually opens.
+if [ -n "$alias" ] && [ ! -e "$HOME/profile/Default/Preferences" ]; then
+  install -d -m 700 -o kiosk -g kiosk "$HOME/profile" "$HOME/profile/Default"
+  pref=$(mktemp "$HOME/profile/Default/Preferences.XXXXXX")
+  printf '%s\n' '{"partition":{"per_host_zoom_levels":{"x":{"127.0.0.1":{"zoom_level":2.223901085741545}}}}}' > "$pref"
+  chown kiosk:kiosk "$pref"
+  mv "$pref" "$HOME/profile/Default/Preferences"
+  echo "Initialized single-room Chromium zoom at 150%"
+fi
 setpriv --reuid=kiosk --regid=kiosk --init-groups dbus-run-session -- chromium \
   --window-position=0,0 --window-size="$window_size" --force-device-scale-factor=1 \
   --kiosk --no-first-run --no-default-browser-check --disable-dev-shm-usage \
