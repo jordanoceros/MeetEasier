@@ -33,6 +33,17 @@ apply_room_backlight() {
       [ "$(cat "$power")" = "$target" ] || return 1
       echo "Room backlight changed to bl_power=$target at $(date '+%a %H:%M %Z')"
     fi
+    # Set 75% of the hardware range (23/31 on Touch Display 2). Keep
+    # the scheduled power state independent of the daytime level.
+    maximum=$(cat "$panel/max_brightness") || return 1
+    case "$maximum" in ''|0|*[!0-9]*) return 1 ;; esac
+    level=$(( (maximum * 75 + 50) / 100 ))
+    current_level=$(cat "$panel/brightness") || return 1
+    if [ "$current_level" != "$level" ]; then
+      printf '%s\n' "$level" > "$panel/brightness" || return 1
+      [ "$(cat "$panel/brightness")" = "$level" ] || return 1
+      echo "Room brightness set to $level/$maximum"
+    fi
     return 0
   done
   return 1
