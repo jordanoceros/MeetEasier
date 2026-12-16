@@ -10,6 +10,50 @@ case "$alias" in
   *) path=/single-room/$alias ;;
 esac
 url=http://127.0.0.1:8080$path
+
+# The original DietPi cron entries used bl_power 0 at 07:00 and 1 at 18:00.
+# Check the current period, so a reboot or clock correction never skips a change.
+room_backlight_target() {
+  case "$1" in
+    [1-5]0[7-9]|[1-5]1[0-7]) echo 0 ;;
+    [1-7]0[0-6]|[1-7]1[89]|[1-7]2[0-3]|[67]0[7-9]|[67]1[0-7]) echo 1 ;;
+    *) return 1 ;;
+  esac
+}
+
+apply_room_backlight() {
+  target=$(room_backlight_target "$1") || return 1
+  for panel in /sys/class/backlight/*-0045; do
+    [ -d "$panel" ] || continue
+    [ "$(readlink -f "$panel/device/driver")" = /sys/bus/i2c/drivers/rpi_touchscreen_v2 ] || continue
+    power="$panel/bl_power"
+    current=$(cat "$power") || return 1
+    if [ "$current" != "$target" ]; then
+      printf '%s\n' "$target" > "$power" || return 1
+      [ "$(cat "$power")" = "$target" ] || return 1
+      echo "Room backlight changed to bl_power=$target at $(date '+%a %H:%M %Z')"
+    fi
+    return 0
+  done
+  return 1
+}
+
+run_room_schedule() {
+  export TZ=America/New_York
+  echo "Room backlight schedule: Mon-Fri 07:00-18:00 $TZ"
+  failed=0
+  while :; do
+    if apply_room_backlight "$(date +%u%H)"; then
+      if [ "$failed" = 1 ]; then echo "Room backlight control restored"; fi
+      failed=0
+    else
+      if [ "$failed" = 0 ]; then echo "Room backlight unavailable, retrying each minute" >&2; fi
+      failed=1
+    fi
+    sleep "$((60 - $(date +%s) % 60))"
+  done
+}
+
 /usr/lib/systemd/systemd-udevd --daemon
 udevadm trigger --action=add
 udevadm settle --timeout=15 || true
@@ -47,6 +91,13 @@ for i in $(seq 1 30); do
 done
 xrandr --output "$output" --mode 720x1280 --rotate "$rotation" --primary || { tail -50 /tmp/Xorg.log; exit 1; }
 xrandr --current
+case "$alias" in
+  conference-room|small-conference-room)
+    run_room_schedule &
+    schedule_pid=$!
+    trap 'kill "$schedule_pid" "$xp" 2>/dev/null || true' EXIT
+    ;;
+esac
 # No window manager runs on this X server. Give Chromium the rotated
 # panel size explicitly so it cannot fall back to a 1050x700 window.
 case "$rotation" in
