@@ -30,4 +30,15 @@ An unset alias opens the full flightboard at `/`. The kiosk waits for the local 
 
 Set `OAUTH_CLIENT_ID`, `OAUTH_AUTHORITY`, `OAUTH_CLIENT_SECRET` and a strong `API_TOKEN` on the **meeteasier service only**. Use the existing Microsoft app registration and approved calendar permissions. Keep credentials, cached tokens and guest Wi-Fi details out of GitHub. The inherited custom build shows meeting subjects even for private events. Review visibility before placing a device in public. Both services default to America/New_York. Configure network Wi-Fi through balenaOS separately from the guest QR code.
 
-Settings and token cache persist in the settings volume and uploaded artwork in uploads. The release icon does not override in-room branding. Use a clean checkout for manual `balena push ORGANIZATION/FLEET`. The cloud builder selects the fleet architecture. The workflow's Linux smoke test runs without physical display hardware.
+Settings and token cache persist in the settings volume and uploaded artwork in uploads. The release icon does not override in-room branding. The cloud builder selects the fleet architecture. The workflow's Linux smoke test runs without physical display hardware.
+
+## Release names
+
+The balena dashboard uses the deployment month in Eastern time, for example `2026.12.0`. A January release uses `2027.1.0` so the month has no leading zero. Balena appends a revision such as `+rev1` for another push of the same monthly version. The npm version tracks the application separately.
+
+The deployment workflow sets the date in its checkout before a configured push. For a manual release, run these commands from a clean checkout, replacing the fleet slug as needed.
+
+```sh
+node scripts/stamp-balena-release.cjs
+balena push ORGANIZATION/FLEET
+```

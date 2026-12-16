@@ -64,5 +64,6 @@ jobs:
         run: |
           test -n "$BALENA_TOKEN" || { echo "::error::Missing BALENA_TOKEN"; exit 1; }
           [[ "$FLEET" =~ ^[a-z0-9_-]+/meeteasier[a-z0-9_-]*$ ]] || { echo "::error::Expected organization/meeteasier fleet slug"; exit 1; }
+          node scripts/stamp-balena-release.cjs
           balena login --token "$BALENA_TOKEN"
           balena push "$FLEET"
